@@ -103,12 +103,37 @@ class AppLoop:
         self.rs_page = (self.rs_page + 1) % npages
         return True
 
+    # -- inputs ------------------------------------------------------
+    def _ext_down(self):
+        pin = getattr(self, "btn_pin", None)
+        if pin is None:
+            return False
+        try:
+            return pin.value() == 0  # wired to GND, active-low
+        except Exception:
+            return False
+
+    def sync_mode_switch(self):
+        """If a physical mode switch is wired, make mode follow it."""
+        pin = getattr(self, "mode_pin", None)
+        if pin is None:
+            return
+        try:
+            want = 1 if pin.value() == 0 else 0  # ON(LOW)=Spotify, OFF=normal
+        except Exception:
+            return
+        if want != self.mode:
+            self.mode = want
+            self.idx = 0
+            self.banner = None
+            self.clicks = []
+            self.hold_done = True
+            self.enter_page()
+
     # -- buttons -----------------------------------------------------
     def buttons(self, now):
         b = getattr(M5, "BtnA", None)
-        if b is None:
-            return
-        down = _is_down(b)
+        down = (b is not None and _is_down(b)) or self._ext_down()
         if down:
             if not self.down:
                 self.down = True
@@ -122,7 +147,7 @@ class AppLoop:
                     if self.mode == 1 and self.page().get("k") == "spotify":
                         self.spot.soft_hold()
                         self.soft_done = True
-                if held >= HOLD_MS:
+                if held >= HOLD_MS and not getattr(self, "mode_switch", False):
                     self.switch_mode()
         elif self.down:
             self.down = False
@@ -247,6 +272,10 @@ class AppLoop:
                 self.led.set_bright(level)
             self.bright = self.light.value
 
+            try:
+                self.sync_mode_switch()
+            except Exception as e:
+                print("sw", e)
             try:
                 self.buttons(now)
             except Exception as e:

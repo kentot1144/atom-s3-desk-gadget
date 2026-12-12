@@ -59,6 +59,29 @@ class App(AppDraw, AppLoop):
 
         self.down = False
         self.press_at = 0
+        self.soft_done = False
+        self.hold_done = False
+        self.clicks = []
+
+        # Optional external inputs (wired to GND, active-low).
+        inp = cfg.get("inputs") or {}
+        self.btn_pin = None
+        self.mode_pin = None
+        self.mode_switch = False
+        try:
+            from machine import Pin
+            bg = int(inp.get("button_gpio", 0) or 0)
+            mg = int(inp.get("mode_gpio", 0) or 0)
+            if bg:
+                self.btn_pin = Pin(bg, Pin.IN, Pin.PULL_UP)
+            if mg:
+                self.mode_pin = Pin(mg, Pin.IN, Pin.PULL_UP)
+                self.mode_switch = True
+        except Exception as e:
+            print("input gpio", e)
+            self.btn_pin = None
+            self.mode_pin = None
+            self.mode_switch = False
         self.hold_done = False
         self.soft_done = False
         self.clicks = []

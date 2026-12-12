@@ -24,5 +24,9 @@
     "backlight": false,
     "rgb_gpio": 0
   },
+  "inputs": {
+    "button_gpio": 7,
+    "mode_gpio": 8
+  },
   "pomodoro": { "focus": 25, "break": 5 }
 }
